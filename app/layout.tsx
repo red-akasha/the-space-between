@@ -29,7 +29,7 @@ export default function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#06080d]">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#170d22]">{children}</body>
     </html>
   );
 }

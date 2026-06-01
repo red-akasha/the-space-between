@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #06080d;
-  --foreground: #eaf3ff;
+  --background: #170d22;
+  --foreground: #fff3d6;
 }
 
 @theme inline {
@@ -22,6 +22,24 @@ body {
 ::selection {
   background: rgba(180, 220, 255, 0.35);
   color: #ffffff;
+}
+
+@keyframes web-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.014);
+    opacity: 0.94;
+  }
+}
+
+.web-breathe {
+  animation: web-breathe 7.2s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {

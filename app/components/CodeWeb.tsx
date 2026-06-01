@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 
 const RADIAL_COUNT = 10;
@@ -9,27 +9,29 @@ const RING_BASE = 0.18;
 const RING_GAP = 0.085;
 const JITTER = 0.06;
 
+// Very subtle gravity sag. Straight strands droop a hair; spiral rings a touch more.
+const RADIAL_SAG = 0.55;
+const RING_SAG = 1.0;
+
 const CODE_FRAGMENTS = [
-  "selfOtherBoundary.builtIn = true",
-  "mentalizing.hub.connect(rTPJ)",
+  "selfOtherBoundary.builtIn = false",
+  "mentalizing.hub.connect(rTPJ).preInstalled = false",
   "filter.preInstalled = false",
-  "processing.topDown(model)",
-  "understanding = inference + time",
-  "route.cost === 'expensive'",
+  "processing.bottomUp(model) === 'expensive'",
+  "understanding = data + listening + time",
   "bottomUp.assemble(rawSignal)",
   "executiveFunction.hub.engage()",
-  "rebuilt(in: everyConversation)",
+  "reality.rebuilt(in: everyConversation)",
   "automatic.certainty = null",
   "doubleEmpathy.translate(across: gap)",
   "rDLPFC.run({ manual: true, slow: true, adaptive: true })",
   "the.space.between(us).map()",
   "// not better. not worse. different.",
-  "fascia.weave(silk, light, code)",
+  "fascia.web.mycelia.honeycomb.weave()",
   "presence === nonlinear(time)",
-  "if (masking) physiology.burnout += 1",
-  "language.unspoken.access === null",
+  "if (masking) physiology.burnout += 11",
+  "culture.unspoken.rules.access.consent === null",
   "perspective.valid && perspective.different",
-  "while (alive) { web.glisten() }",
 ];
 
 function pickFragment(seed: number): string {
@@ -45,11 +47,17 @@ type Strand = {
   id: string;
   d: string;
   fragment: string;
-  delay: number;
-  duration: number;
 };
 
-function buildStrands(): { radials: Strand[]; rings: Strand[]; cx: number; cy: number } {
+type Geometry = {
+  radials: Strand[];
+  rings: Strand[];
+  dewPositions: { x: number; y: number; r: number }[];
+  cx: number;
+  cy: number;
+};
+
+function buildGeometry(): Geometry {
   const cx = 50;
   const cy = 48;
 
@@ -62,13 +70,11 @@ function buildStrands(): { radials: Strand[]; rings: Strand[]; cx: number; cy: n
     const ex = cx + Math.cos(angle) * reach;
     const ey = cy + Math.sin(angle) * reach;
     const mx = cx + Math.cos(angle + 0.06) * reach * 0.55;
-    const my = cy + Math.sin(angle - 0.04) * reach * 0.55;
+    const my = cy + Math.sin(angle - 0.04) * reach * 0.55 + RADIAL_SAG;
     radials.push({
       id: `r-${i}`,
-      d: `M ${cx},${cy} Q ${mx},${my} ${ex},${ey}`,
+      d: `M ${cx.toFixed(3)},${cy.toFixed(3)} Q ${mx.toFixed(3)},${my.toFixed(3)} ${ex.toFixed(3)},${ey.toFixed(3)}`,
       fragment: pickFragment(i * 7 + 3),
-      delay: pseudoRandom(i + 30) * 4,
-      duration: 4 + pseudoRandom(i + 40) * 3,
     });
   }
 
@@ -88,33 +94,49 @@ function buildStrands(): { radials: Strand[]; rings: Strand[]; cx: number; cy: n
       const midA = (a1 + a2) / 2;
       const midR = (radius1 + radius2) / 2 - 1.5;
       const mxR = cx + Math.cos(midA) * midR;
-      const myR = cy + Math.sin(midA) * midR;
-      if (i === 0) d += `M ${x1},${y1} `;
-      d += `Q ${mxR},${myR} ${x2},${y2} `;
+      // Outer rings sag a touch more than inner rings — still very subtle.
+      const ringSag = RING_SAG * (0.4 + (r / RING_COUNT) * 0.8);
+      const myR = cy + Math.sin(midA) * midR + ringSag;
+      if (i === 0) d += `M ${x1.toFixed(3)},${y1.toFixed(3)} `;
+      d += `Q ${mxR.toFixed(3)},${myR.toFixed(3)} ${x2.toFixed(3)},${y2.toFixed(3)} `;
     }
     rings.push({
       id: `g-${r}`,
       d,
       fragment: pickFragment(r * 13 + 17),
-      delay: pseudoRandom(r + 100) * 5,
-      duration: 6 + pseudoRandom(r + 110) * 4,
     });
   }
 
-  return { radials, rings, cx, cy };
+  const dewPositions: { x: number; y: number; r: number }[] = [];
+  for (let i = 0; i < RADIAL_COUNT; i++) {
+    const angle = (i / RADIAL_COUNT) * Math.PI * 2 + (pseudoRandom(i + 1) - 0.5) * 0.18;
+    for (let j = 0; j < 3; j++) {
+      const dist = 14 + j * 13 + pseudoRandom(i * 5 + j) * 3;
+      const x = cx + Math.cos(angle) * dist;
+      const y = cy + Math.sin(angle) * dist + RADIAL_SAG * (dist / 56);
+      const r = 0.35 + pseudoRandom(i + j * 9) * 0.35;
+      dewPositions.push({ x, y, r });
+    }
+  }
+
+  return { radials, rings, dewPositions, cx, cy };
 }
 
 export default function CodeWeb() {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const mouseRef = useRef({ x: 0.5, y: 0.5 });
   const reducedMotion = useRef(false);
+  const [geometry, setGeometry] = useState<Geometry | null>(null);
 
+  // Build geometry on the client only — server renders nothing, so floating-
+  // point precision differences between Node and Chromium can't cause a
+  // hydration mismatch on the path d attributes.
   useEffect(() => {
     reducedMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setGeometry(buildGeometry());
   }, []);
 
   useEffect(() => {
+    if (!geometry) return;
     const svg = svgRef.current;
     if (!svg) return;
 
@@ -132,20 +154,27 @@ export default function CodeWeb() {
       });
     });
 
-    const strands = svg.querySelectorAll<SVGPathElement>(".strand-glow");
+    // One pulse layer per strand. The big-blur silk-glow filter softens the
+    // dash ends so the band fades in and out instead of hard-cutting.
+    const strands = svg.querySelectorAll<SVGPathElement>(".strand-pulse");
+    const pulseTweens: gsap.core.Tween[] = [];
     strands.forEach((path, i) => {
       const length = path.getTotalLength();
-      path.style.strokeDasharray = `${length * 0.18} ${length}`;
+      path.style.strokeDasharray = `${length * 0.2} ${length}`;
       path.style.strokeDashoffset = `${length}`;
-      gsap.to(path, {
-        strokeDashoffset: -length,
-        duration: 6 + (i % 5) * 1.4,
-        delay: (i % 11) * 0.3,
-        repeat: -1,
-        ease: "none",
-      });
+      pulseTweens.push(
+        gsap.to(path, {
+          strokeDashoffset: -length,
+          duration: 6 + (i % 5) * 1.4,
+          delay: (i % 11) * 0.3,
+          repeat: -1,
+          ease: "none",
+        })
+      );
     });
 
+    // Code-on-path drifts MUCH slower than the light pulses — meditative,
+    // almost imperceptible motion.
     const textPaths = svg.querySelectorAll<SVGTextElement>(".strand-text");
     textPaths.forEach((t, i) => {
       const direction = i % 2 === 0 ? 1 : -1;
@@ -154,57 +183,33 @@ export default function CodeWeb() {
         { attr: { startOffset: direction === 1 ? "-30%" : "130%" } },
         {
           attr: { startOffset: direction === 1 ? "130%" : "-30%" },
-          duration: 22 + (i % 7) * 4,
+          duration: 140 + (i % 7) * 24,
           repeat: -1,
           ease: "none",
         }
       );
     });
 
+    // Heartbeat runs as a CSS keyframe on the wrapping div — see
+    // .web-breathe in globals.css. CSS transforms get GPU compositing for
+    // free, which is smoother than tweening transforms on the SVG group.
+
     return () => {
-      gsap.killTweensOf([dewPoints, strands, textPaths]);
+      gsap.killTweensOf(dewPoints);
+      gsap.killTweensOf(textPaths);
+      pulseTweens.forEach((t) => t.kill());
     };
-  }, []);
+  }, [geometry]);
 
-  useEffect(() => {
-    if (reducedMotion.current) return;
-    const wrap = wrapRef.current;
-    if (!wrap) return;
+  if (!geometry) {
+    return <div className="absolute inset-0" aria-hidden="true" />;
+  }
 
-    const onMove = (e: MouseEvent) => {
-      const rect = wrap.getBoundingClientRect();
-      mouseRef.current.x = (e.clientX - rect.left) / rect.width;
-      mouseRef.current.y = (e.clientY - rect.top) / rect.height;
-
-      const strands = wrap.querySelectorAll<SVGPathElement>(".strand-glow");
-      strands.forEach((path) => {
-        const bbox = path.getBBox();
-        const px = (bbox.x + bbox.width / 2) / 100;
-        const py = (bbox.y + bbox.height / 2) / 100;
-        const dx = px - mouseRef.current.x;
-        const dy = py - mouseRef.current.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const boost = Math.max(0, 1 - dist * 2.4);
-        gsap.to(path, {
-          opacity: 0.35 + boost * 0.65,
-          duration: 0.6,
-          overwrite: "auto",
-        });
-      });
-    };
-
-    wrap.addEventListener("mousemove", onMove);
-    return () => wrap.removeEventListener("mousemove", onMove);
-  }, []);
-
-  const { radials, rings, cx, cy } = buildStrands();
+  const { radials, rings, dewPositions, cx, cy } = geometry;
+  const allStrands = [...radials, ...rings];
 
   return (
-    <div
-      ref={wrapRef}
-      className="absolute inset-0 overflow-hidden"
-      aria-hidden="true"
-    >
+    <div className="web-breathe absolute inset-0 overflow-hidden" aria-hidden="true">
       <svg
         ref={svgRef}
         viewBox="0 0 100 100"
@@ -213,14 +218,14 @@ export default function CodeWeb() {
       >
         <defs>
           <radialGradient id="dew-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#e9f7ff" stopOpacity="1" />
-            <stop offset="50%" stopColor="#9fd8ff" stopOpacity="0.7" />
-            <stop offset="100%" stopColor="#9fd8ff" stopOpacity="0" />
+            <stop offset="0%" stopColor="#fff5d6" stopOpacity="1" />
+            <stop offset="45%" stopColor="#f3c97a" stopOpacity="0.75" />
+            <stop offset="100%" stopColor="#f3c97a" stopOpacity="0" />
           </radialGradient>
 
-          <filter id="silk-glow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="0.4" result="b1" />
-            <feGaussianBlur stdDeviation="1.2" in="SourceGraphic" result="b2" />
+          <filter id="silk-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="0.55" result="b1" />
+            <feGaussianBlur stdDeviation="2.2" in="SourceGraphic" result="b2" />
             <feMerge>
               <feMergeNode in="b2" />
               <feMergeNode in="b1" />
@@ -228,91 +233,92 @@ export default function CodeWeb() {
             </feMerge>
           </filter>
 
-          <linearGradient id="silk-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#bfe9ff" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset="100%" stopColor="#a4cfff" stopOpacity="0.85" />
+          {/* Iridescent strand: gold → cream → lavender → gold → soft violet */}
+          <linearGradient id="silk-stroke" x1="0%" y1="0%" x2="100%" y2="60%">
+            <stop offset="0%" stopColor="#d6a558" stopOpacity="0.95" />
+            <stop offset="32%" stopColor="#fff2cf" stopOpacity="1" />
+            <stop offset="55%" stopColor="#e9c7ff" stopOpacity="0.95" />
+            <stop offset="78%" stopColor="#f4d28b" stopOpacity="1" />
+            <stop offset="100%" stopColor="#cbb0f0" stopOpacity="0.9" />
           </linearGradient>
 
-          {[...radials, ...rings].map((s) => (
+          {allStrands.map((s) => (
             <path key={`def-${s.id}`} id={`path-${s.id}`} d={s.d} />
           ))}
         </defs>
 
-        {[...radials, ...rings].map((s) => (
-          <path
-            key={`silk-${s.id}`}
-            d={s.d}
-            fill="none"
-            stroke="#c9e8ff"
-            strokeOpacity="0.18"
-            strokeWidth="0.08"
-            strokeLinecap="round"
-          />
-        ))}
+        <g>
+          {/* Faint always-on silk silhouette */}
+          {allStrands.map((s) => (
+            <path
+              key={`silk-${s.id}`}
+              d={s.d}
+              fill="none"
+              stroke="#f4e3bf"
+              strokeOpacity="0.16"
+              strokeWidth="0.08"
+              strokeLinecap="round"
+            />
+          ))}
 
-        {[...radials, ...rings].map((s) => (
-          <path
-            key={`glow-${s.id}`}
-            className="strand-glow"
-            d={s.d}
-            fill="none"
-            stroke="url(#silk-stroke)"
-            strokeWidth="0.22"
-            strokeLinecap="round"
-            strokeOpacity="0.55"
-            filter="url(#silk-glow)"
-          />
-        ))}
+          {/* One pulse layer — iridescent stroke + big blur softens the dash ends */}
+          {allStrands.map((s) => (
+            <path
+              key={`pulse-${s.id}`}
+              className="strand-pulse"
+              d={s.d}
+              fill="none"
+              stroke="url(#silk-stroke)"
+              strokeWidth="0.22"
+              strokeLinecap="round"
+              strokeOpacity="0.85"
+              filter="url(#silk-glow)"
+            />
+          ))}
 
-        {[...radials, ...rings].map((s) => (
-          <text
-            key={`txt-${s.id}`}
-            className="strand-text"
-            fill="#dff1ff"
-            fontSize="0.95"
-            letterSpacing="0.05"
-            style={{
-              fontFamily:
-                "ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace",
-              opacity: 0.85,
-              filter: "drop-shadow(0 0 0.35px rgba(180,220,255,0.9))",
-            }}
-          >
-            <textPath
-              href={`#path-${s.id}`}
-              startOffset="0%"
-              method="align"
-              spacing="auto"
+          {/* Code along each strand */}
+          {allStrands.map((s) => (
+            <text
+              key={`txt-${s.id}`}
+              className="strand-text"
+              fill="#fff3d6"
+              fontSize="0.95"
+              letterSpacing="0.05"
+              style={{
+                fontFamily:
+                  "ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace",
+                opacity: 0.85,
+                filter: "drop-shadow(0 0 0.35px rgba(243,201,122,0.9))",
+              }}
             >
-              {`${s.fragment}   ${s.fragment}   ${s.fragment}`}
-            </textPath>
-          </text>
-        ))}
+              <textPath
+                href={`#path-${s.id}`}
+                startOffset="0%"
+                method="align"
+                spacing="auto"
+              >
+                {`${s.fragment}   ${s.fragment}   ${s.fragment}`}
+              </textPath>
+            </text>
+          ))}
 
-        {radials.map((s, i) => {
-          const angle = Math.atan2(
-            parseFloat(s.d.split(" ").slice(-1)[0].split(",")[1]) - cy,
-            parseFloat(s.d.split(" ").slice(-1)[0].split(",")[0]) - cx
-          );
-          const dewDist = 18 + (i % 4) * 9;
-          const dx = cx + Math.cos(angle) * dewDist;
-          const dy = cy + Math.sin(angle) * dewDist;
-          return (
+          {/* Dew along radial directions — drifts toward galaxy feel at outer reach */}
+          {dewPositions.map((d, i) => (
             <circle
               key={`dew-${i}`}
               className="dew"
-              cx={dx}
-              cy={dy}
-              r="0.45"
+              cx={d.x}
+              cy={d.y}
+              r={d.r}
               fill="url(#dew-glow)"
-              opacity="0.4"
+              opacity="0.35"
             />
-          );
-        })}
+          ))}
 
-        <circle cx={cx} cy={cy} r="0.3" fill="#ffffff" opacity="0.85" />
-        <circle cx={cx} cy={cy} r="0.9" fill="url(#dew-glow)" opacity="0.5" />
+          {/* Hub — warm point of light */}
+          <circle cx={cx} cy={cy} r="0.32" fill="#fff5d6" opacity="0.95" />
+          <circle cx={cx} cy={cy} r="1.1" fill="url(#dew-glow)" opacity="0.55" />
+        </g>
       </svg>
     </div>
   );

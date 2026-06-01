@@ -1,38 +1,36 @@
 import CodeWeb from "./components/CodeWeb";
+import GalaxyBackdrop from "./components/GalaxyBackdrop";
 
 export default function Home() {
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#06080d] text-white">
+    <main className="relative h-screen w-screen overflow-hidden bg-[#170d22] text-white">
       <div
-        className="pointer-events-none absolute inset-0 opacity-80"
+        className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at 50% 40%, rgba(40,70,110,0.35) 0%, rgba(8,10,18,0) 60%)",
+            "radial-gradient(ellipse at 50% 42%, rgba(220,150,110,0.22) 0%, rgba(170,100,120,0.14) 28%, rgba(60,30,80,0.10) 55%, rgba(23,13,34,0) 80%)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse at 20% 90%, rgba(170,110,80,0.12) 0%, rgba(23,13,34,0) 60%), radial-gradient(ellipse at 85% 15%, rgba(140,100,150,0.10) 0%, rgba(23,13,34,0) 55%)",
         }}
       />
 
+      <GalaxyBackdrop />
+
       <CodeWeb />
 
-      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-end pb-[14vh]">
+      <div className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-end pb-[12vh]">
         <p
           className="font-mono text-[0.7rem] uppercase tracking-[0.5em] text-white/40"
           style={{ letterSpacing: "0.5em" }}
         >
           the space between
         </p>
-        <h1
-          className="mt-6 max-w-3xl px-6 text-center text-[clamp(1.6rem,4vw,3.2rem)] font-light leading-tight text-white/90"
-          style={{
-            fontFamily:
-              "'Cormorant Garamond', 'Iowan Old Style', Georgia, serif",
-            textShadow: "0 0 22px rgba(180,220,255,0.18)",
-          }}
-        >
-          A discovery about how our brains
-          <br />
-          process the space between us.
-        </h1>
-        <p className="mt-8 text-xs uppercase tracking-[0.4em] text-white/30">
+        <p className="mt-10 text-xs uppercase tracking-[0.4em] text-white/30">
           scroll
         </p>
       </div>
