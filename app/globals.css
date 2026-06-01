@@ -27,19 +27,16 @@ body {
 @keyframes web-breathe {
   0%,
   100% {
-    transform: scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(1.014);
-    opacity: 0.94;
+    opacity: 0.77;
   }
 }
 
 .web-breathe {
   animation: web-breathe 7.2s ease-in-out infinite;
-  transform-origin: center;
-  will-change: transform, opacity;
+  will-change: opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
