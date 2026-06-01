@@ -85,7 +85,7 @@ const SLIDES: Slide[] = [
   {
     kind: "text",
     text: [
-      "Can we all be curious about this brain mapping discovery together? Curious about what this could all mean and the possibilities it might open for our Blueprint of We, and a potential Blueprint of Community/Society (as in me to we to community)?",
+      "Can we all be curious about this brain mapping discovery together?",
       "Do you share my sense of wonder about how wild it is to consider the potential implications of this study, that the root cause of our relational challenges may be that we use different parts of our brains to navigate communication?",
     ],
   },
