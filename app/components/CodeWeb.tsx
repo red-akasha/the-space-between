@@ -24,7 +24,7 @@ const CODE_FRAGMENTS = [
   "selfOtherBoundary.builtIn = false",
   "mentalizing.hub.connect(rTPJ).preInstalled = false",
   "filter.preInstalled = false",
-  "processing.bottomUp(model) === 'expensive'",
+  "processing.bottomUp.installed = true",
   "understanding = data + listening + time",
   "bottomUp.assemble(rawSignal)",
   "executiveFunction.hub.engage()",
@@ -305,13 +305,13 @@ export default function CodeWeb() {
             </feMerge>
           </filter>
 
-          {/* Iridescent strand: gold → cream → lavender → gold → soft violet */}
+          {/* All-gold strand: amber → champagne → honey → honey-gold → deep amber */}
           <linearGradient id="silk-stroke" x1="0%" y1="0%" x2="100%" y2="60%">
             <stop offset="0%" stopColor="#d6a558" stopOpacity="0.95" />
             <stop offset="32%" stopColor="#fff2cf" stopOpacity="1" />
-            <stop offset="55%" stopColor="#e9c7ff" stopOpacity="0.95" />
+            <stop offset="55%" stopColor="#e8c178" stopOpacity="0.95" />
             <stop offset="78%" stopColor="#f4d28b" stopOpacity="1" />
-            <stop offset="100%" stopColor="#cbb0f0" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#9a6e2a" stopOpacity="0.9" />
           </linearGradient>
 
           {allStrands.map((s) => (
